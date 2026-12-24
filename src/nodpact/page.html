@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nodpact</title>
+<style nonce="{{nonce}}">
+@font-face { font-family:Pretendard; font-weight:400; src:url(/font/Pretendard-Regular.woff2) format("woff2"); }
+@font-face { font-family:Pretendard; font-weight:700; src:url(/font/Pretendard-Bold.woff2) format("woff2"); }
+
+/* 화면은 흰 바탕과 먹색뿐이다. 노랑(--nod)은 직원의 승인이 걸린 곳에만 쓴다 */
+:root { --paper:#fff; --ink:#15262a; --soft:#5a6b6f; --line:#d9e0e1; --field:#eff3f3; --link:#0b5f73; --fail:#b3261e;
+        --nod:#ffd60a; --nod-read:#fff0a3; --nod-hard:#ff8264; --on-nod:#15262a; }
+@media (prefers-color-scheme:dark) { :root { --paper:#142023; --ink:#e8eeee; --soft:#9cb0b3; --line:#2f4045; --field:#1e2d31; --link:#86cfe0; --fail:#ff9d90; } }
+
+* { box-sizing:border-box; }
+body { margin:0; height:100dvh; display:flex; flex-direction:column; background:var(--paper); color:var(--ink);
+       font:400 17px/1.7 Pretendard, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; word-break:keep-all; overflow-wrap:anywhere; }
+.col { width:100%; max-width:840px; margin:0 auto; padding-inline:28px; }
+button { font:inherit; color:inherit; background:none; border:0; padding:0; cursor:pointer; }
+button:disabled { cursor:default; opacity:.45; }
+:focus-visible { outline:3px solid var(--link); outline-offset:3px; border-radius:4px; }
+mark { background:var(--nod); color:var(--on-nod); padding:1px 5px; border-radius:2px; }
+[hidden] { display:none !important; }
+
+/* 머리: 이름, 대화와 기록, 연결된 서버 */
+header { border-bottom:1px solid var(--line); padding:18px 0 12px; }
+.top { display:flex; align-items:baseline; gap:28px; }
+.name { font-size:25px; font-weight:700; letter-spacing:-.035em; line-height:1; margin:0; }
+.name i { display:inline-block; width:.6em; height:.6em; margin:0 .04em; border:.15em solid; border-radius:50%; }   /* 승인을 기다리면 채워지고, 승인하면 끄덕인다 */
+.waiting .name i { background:var(--nod); }
+.nodding .name i { animation:nod .62s ease-in-out; }
+@keyframes nod { 25%, 70% { transform:translateY(.3em); } 48% { transform:none; } }
+.top button { font-size:16px; color:var(--soft); padding:4px 0; border-bottom:2px solid transparent; }
+.top button[aria-pressed=true] { color:var(--ink); font-weight:700; border-color:var(--ink); }
+.top button:hover:enabled { color:var(--ink); }
+#new { margin-left:auto; }
+.where { display:flex; flex-wrap:wrap; gap:2px 22px; margin-top:10px; font-size:14px; color:var(--soft); }
+.where .who { margin-left:auto; }
+.where button { color:var(--link); font-weight:700; margin-left:7px; text-decoration:underline; text-underline-offset:3px; }
+.where .bad { color:var(--fail); }
+.dot { display:inline-block; width:9px; height:9px; border:2px solid; border-radius:50%; margin-right:7px; }
+.on > .dot { background:currentColor; }
+
+main { flex:1; overflow-y:auto; scrollbar-gutter:stable both-edges; }   /* 스크롤 막대가 생겨도 본문이 밀리지 않는다 */
+main > .col { padding-block:30px 44px; }
+
+/* 첫 화면: 할 수 있는 일 */
+.start h2 { font-size:30px; line-height:1.35; letter-spacing:-.03em; margin:14px 0 8px; }
+.start > p { margin:0 0 34px; color:var(--soft); }
+.start section { display:grid; grid-template-columns:170px 1fr; gap:4px 20px; padding:16px 0; border-top:1px solid var(--line); }
+.start h3 { font-size:17px; margin:0; }
+.start ul { list-style:none; margin:0; padding:0; display:flex; flex-wrap:wrap; gap:4px 20px; }
+
+/* 대화: 요청이 제목이고, 그 아래에 한 일과 답이 쌓인다 */
+.ask { font-size:23px; font-weight:700; line-height:1.45; letter-spacing:-.022em; margin:52px 0 14px; white-space:pre-wrap; }
+.ask:first-child { margin-top:0; }
+.step { font-size:15px; }
+.step summary { display:flex; align-items:baseline; gap:10px; padding:4px 0; cursor:pointer; list-style:none; }
+.step summary::-webkit-details-marker { display:none; }
+.step summary:hover .what { text-decoration:underline; text-underline-offset:4px; }
+.step .dot { flex:none; margin:0; color:var(--soft); }
+.step.done .dot { background:currentColor; }
+.step.stop .dot { color:var(--fail); }
+.step.asked .dot { color:var(--ink); background:var(--nod); }
+.step.now .dot, .working .dot { animation:breathe 1.3s ease-in-out infinite; }
+@keyframes breathe { 50% { opacity:.25; } }
+.step .what { flex:none; }
+.step .args { flex:1; min-width:0; color:var(--soft); overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.step .state { flex:none; color:var(--soft); }
+.step.stop .state { color:var(--fail); }
+.raw { margin:6px 0 16px 19px; }
+.raw h4 { font-size:14px; margin:10px 0 4px; color:var(--soft); font-weight:400; }
+pre { margin:0; padding:14px 16px; background:var(--field); border-radius:6px; font:14px/1.6 ui-monospace, "D2Coding", Menlo, Consolas, monospace; white-space:pre-wrap; max-height:320px; overflow:auto; }
+.working { font-size:15px; color:var(--soft); }
+.working .dot { margin-right:10px; }
+.error { color:var(--fail); }
+
+.say { margin:16px 0 0; max-width:720px; }
+.say p, .say ul, .say ol, .say pre { margin:0 0 12px; } .say h3 { font-size:18px; margin:22px 0 6px; } .say ul, .say ol { padding-left:22px; }
+.say a { color:var(--link); text-underline-offset:3px; }
+.say code { background:var(--field); padding:1px 5px; border-radius:4px; font-size:15px; }
+.scroll { overflow-x:auto; margin:4px 0 16px; }
+table { border-collapse:collapse; font-size:16px; font-variant-numeric:tabular-nums; }
+th, td { padding:8px 32px 8px 0; text-align:left; vertical-align:top; border-bottom:1px solid var(--line); white-space:nowrap; }
+th { color:var(--soft); font-weight:400; font-size:15px; }
+.num { text-align:right; }
+
+/* 아래 자리: 평소에는 입력칸, 승인할 일이 있으면 승인 칸 */
+#notice { color:var(--fail); padding-bottom:10px; }
+form { border-top:1px solid var(--line); padding:14px 0 18px; }
+form .col { display:flex; gap:20px; align-items:flex-end; }
+textarea { flex:1; font:inherit; color:inherit; background:none; border:0; padding:9px 0; resize:none; height:47px; max-height:200px; }
+textarea:focus-visible { outline:0; } form:focus-within { border-color:var(--ink); box-shadow:0 -1px 0 var(--ink); }
+textarea::placeholder { color:var(--soft); opacity:1; }
+#send { height:47px; padding:0 24px; background:var(--ink); color:var(--paper); border-radius:6px; font-weight:700; }
+
+#nod { background:var(--nod); color:var(--on-nod); max-height:76dvh; display:flex; flex-direction:column; animation:rise .26s cubic-bezier(.2,.8,.2,1); }
+#nod.read { background:var(--nod-read); } #nod.hard { background:var(--nod-hard); }
+@keyframes rise { from { transform:translateY(36px); } }
+#nod .body { overflow-y:auto; scrollbar-gutter:stable both-edges; scrollbar-color:var(--on-nod) transparent; }
+#nod .body > .col { padding-block:26px 6px; }
+#nod h2 { font-size:29px; line-height:1.3; letter-spacing:-.03em; margin:0; outline:0; }
+#nod .effect { margin:4px 0 0; }
+#nod .group { margin-top:18px; padding-top:10px; border-top:2px solid; }
+#nod h3 { font-size:15px; margin:0 0 8px; }
+#nod dl { margin:0; display:grid; grid-template-columns:repeat(auto-fill, minmax(212px, 1fr)); gap:12px 26px; }
+#nod dt { font-size:14px; line-height:1.45; }
+#nod dd { margin:0; font-size:21px; font-weight:700; line-height:1.4; letter-spacing:-.015em; font-variant-numeric:tabular-nums; }
+#nod .wide { grid-column:1/-1; } #nod .wide dd { font-size:17px; font-weight:400; letter-spacing:0; line-height:1.65; white-space:pre-wrap; }
+#nod .odd { text-decoration:underline wavy; text-decoration-thickness:2px; text-underline-offset:5px; }
+#nod .warn { margin:0 auto 0 0; font-weight:700; line-height:1.5; }
+#nod pre { background:none; padding:0; max-height:none; }
+#nod .do { display:flex; justify-content:flex-end; align-items:center; gap:12px; padding-block:18px 24px; }
+#nod .do button { min-width:128px; height:54px; border:2px solid; border-radius:6px; font-size:19px; font-weight:700; }
+#nod .do .yes { background:var(--on-nod); color:#fff; border-color:var(--on-nod); min-width:190px; }
+#nod :focus-visible { outline-color:var(--on-nod); }
+
+/* 기록 */
+#records h2 { font-size:18px; margin:34px 0 6px; } #records h2:first-child { margin-top:0; }
+.row { display:grid; grid-template-columns:80px 84px 100px minmax(130px, 200px) 1fr; gap:2px 16px; padding:10px 0; border-top:1px solid var(--line); font-size:15px; line-height:1.55; font-variant-numeric:tabular-nums; }
+.row time, .row .vals { color:var(--soft); }
+.row .vals { text-align:left; overflow:hidden; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }   /* 긴 값은 두 줄만. 누르면 모두 펼친다 */
+.row .vals[aria-expanded=true] { display:block; white-space:pre-wrap; }
+
+@media (max-width:640px) {
+  .col { padding-inline:18px; } .top { gap:20px; } .where .who { margin-left:0; }
+  .start h2 { font-size:25px; } .start section { grid-template-columns:1fr; }
+  .ask { font-size:20px; margin-top:40px; } .step .args { display:none; } .step .state { margin-left:auto; }
+  #nod h2 { font-size:24px; } #nod .body > .col { padding-top:20px; } #nod .do { flex-wrap:wrap; } #nod .warn { width:100%; }
+  main, #nod .body { scrollbar-gutter:auto; } #nod dl { grid-template-columns:1fr 1fr; } #nod dd { font-size:18px; } #nod .do button { flex:1; min-width:0; } #nod .do .yes { flex:2; }
+  .row { grid-template-columns:auto auto 1fr; } .row .tool, .row .vals { grid-column:1/-1; }
+}
+@media (prefers-reduced-motion:reduce) { *, *::before { animation:none !important; } }
+</style>
+</head>
+<body>
+<header><div class="col">
+  <div class="top"><h1 class="name" aria-label="Nodpact">N<i></i>dpact</h1>
+    <button id="tab-talk" aria-pressed="true">대화</button><button id="tab-records" aria-pressed="false">기록</button><button id="new">새 대화</button></div>
+  <div class="where" id="where"></div>
+</div></header>
+<main id="scroll"><div class="col" id="talk"></div><div class="col" id="records" hidden></div></main>
+<div class="col" id="notice" role="status" hidden></div>
+<form id="form"><div class="col"><textarea id="text" aria-label="요청" placeholder="요청을 입력하세요"></textarea><button id="send">보내기</button></div></form>
+<div id="slot" aria-live="assertive"></div>
+<script nonce="{{nonce}}">
+"use strict";
+const TOKEN = "{{token}}", $ = id => document.getElementById(id);
+// 받은 글은 모두 글자로만 넣는다. HTML로 해석하지 않는다
+function el(tag, cls, ...kids) { const e = document.createElement(tag); if (cls) e.className = cls; e.append(...kids); return e; }
+async function api(path, body) {
+  const r = await fetch("/api/" + path, { method: body ? "POST" : "GET", headers: { "X-Nodpact": TOKEN, "Content-Type": "application/json" }, body: body && JSON.stringify(body) });
+  const d = await r.json().catch(() => null);
+  if (!r.ok) throw new Error(d && typeof d.detail === "string" ? d.detail : "요청을 처리하지 못했습니다");
+  return d;
+}
+
+// ── 모델의 답: 제목, 목록, 표, 굵은 글씨, 코드, 주소만 꾸민다 ──
+function inline(text) {
+  return text.split(/(\*\*[^*]+\*\*|`[^`]+`|https?:\/\/[^\s<>)"'`]+)/).map(s => {
+    if (/^\*\*.+\*\*$/.test(s)) return el("strong", "", s.slice(2, -2));
+    if (/^`.+`$/.test(s)) return el("code", "", s.slice(1, -1));
+    if (/^https?:\/\//.test(s)) { const a = el("a", "", s); a.href = s; a.target = "_blank"; a.rel = "noopener noreferrer"; return a; }
+    return s;
+  });
+}
+function grid(head, body) {
+  const num = head.map((_, i) => body.length > 0 && body.every(r => /^[-+]?[\d,.]+\s*(원|건|개|%|시간|분|km|kg|톤|대)?$/.test(r[i] || "")) ? "num" : "");
+  return el("div", "scroll", el("table", "", el("tr", "", ...head.map((c, i) => el("th", num[i], ...inline(c)))), ...body.map(r => el("tr", "", ...r.map((c, i) => el("td", num[i], ...inline(c)))))));
+}
+function prose(text) {
+  const box = el("div", "say"), lines = text.split("\n"); let i = 0;
+  const cells = l => l.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+  while (i < lines.length) {
+    const l = lines[i];
+    if (!l.trim()) { i++; continue; }
+    if (l.startsWith("```")) { const code = []; i++; while (i < lines.length && !lines[i].startsWith("```")) code.push(lines[i++]); i++; box.append(el("pre", "", code.join("\n"))); continue; }
+    if (/^\s*\|/.test(l) && /^\s*\|[\s:|-]+$/.test(lines[i + 1] || "")) { const body = []; i += 2; while (i < lines.length && /^\s*\|/.test(lines[i])) body.push(cells(lines[i++])); box.append(grid(cells(l), body)); continue; }
+    if (/^#+\s/.test(l)) { box.append(el("h3", "", ...inline(l.replace(/^#+\s/, "")))); i++; continue; }
+    const mark = /^\s*[-*]\s+/.test(l) ? /^\s*[-*]\s+/ : /^\s*\d+[.)]\s+/.test(l) ? /^\s*\d+[.)]\s+/ : null;
+    if (mark) { const u = el(/\d/.test(l.match(mark)[0]) ? "ol" : "ul"); while (i < lines.length && mark.test(lines[i])) u.append(el("li", "", ...inline(lines[i++].replace(mark, "")))); box.append(u); continue; }
+    const p = el("p"); let first = true;
+    do { if (!first) p.append(el("br")); p.append(...inline(lines[i++])); first = false; } while (i < lines.length && lines[i].trim() && !/^(\s*[-*|]\s|\s*\||#+\s|```|\s*\d+[.)]\s)/.test(lines[i]));
+    box.append(p);
+  }
+  return box;
+}
+
+// ── 값 보여 주기 ──
+const parse = t => { try { return JSON.parse(t); } catch { return null; } };
+const isMap = v => v && typeof v === "object" && !Array.isArray(v);
+const plain = v => typeof v === "string" ? v : typeof v === "number" && Math.abs(v) >= 10000 ? v.toLocaleString("ko-KR") : typeof v === "object" ? JSON.stringify(v, null, 2) : String(v);
+const brief = args => Object.values(args).map(v => typeof v === "object" ? JSON.stringify(v) : plain(v)).join(", ");
+function values(obj, labels = {}, odd = []) {   // 줄이지 않고 모두 보여 준다. 짧은 값은 크게, 긴 글은 한 줄 전체에
+  return el("dl", "", ...Object.entries(obj).map(([k, v]) => {
+    const text = plain(v), label = (labels[k] || "").split(/[.\n(]/)[0].trim();
+    const marked = text.split(/(\d[\d,]*)/).map(s => odd.includes(s.replaceAll(",", "")) ? el("span", "odd", s) : s);
+    const dt = el("dt", "", label && label.length <= 24 ? label : k); dt.title = labels[k] ? `${k}: ${labels[k]}` : k;
+    return el("div", text.length > 34 || text.includes("\n") || text.split(" ").length > 4 ? "wide" : "", dt, el("dd", "", ...marked));
+  }));
+}
+
+// ── 승인 칸 ──
+function panel(e) {
+  const kind = e.read_only ? "read" : e.destructive ? "hard" : "";
+  const effect = e.read_only ? `${e.server}에서 조회만 합니다. 데이터는 바뀌지 않습니다.` : e.destructive ? `${e.server}의 데이터가 바뀝니다. 되돌리기 어렵습니다.` : `${e.server}의 데이터를 바꾸거나 밖으로 내보냅니다.`;
+  const h = el("h2", "", `${e.title}, 실행할까요?`); h.tabIndex = -1; h.id = "nod-title";
+  const body = el("div", "col", h, el("p", "effect", effect));
+  if (Object.keys(e.args).length) body.append(el("div", "group", el("h3", "", "서버로 보내는 값"), values(e.args, e.labels, e.unknown_numbers)));
+  if (e.preview) {   // 위에 이미 나온 값은 되풀이하지 않는다. 값이 다르면 그대로 보인다
+    const d = parse(e.preview), flat = isMap(d) ? (isMap(d.preview) ? { ...d.preview, ...Object.fromEntries(Object.entries(d).filter(([k]) => k !== "preview")) } : d) : null;
+    const rest = flat && Object.fromEntries(Object.entries(flat).filter(([k, v]) => JSON.stringify(e.args[k]) !== JSON.stringify(v)));
+    if (!flat || Object.keys(rest).length) body.append(el("div", "group", el("h3", "", "서버가 미리 알려 준 내용"), flat ? values(rest, { ...labels, ...e.labels }) : el("pre", "", e.preview)));
+  }
+  // 글이 길어 스크롤해도 경고는 단추 옆에 늘 보인다
+  const warn = e.unknown_numbers.length ? el("p", "warn", `조회한 결과에 없던 숫자입니다. 확인하세요: ${e.unknown_numbers.join(", ")}`) : "";
+  const no = el("button", "", "거절"), yes = el("button", "yes", "승인");
+  const answer = approve => async () => {
+    no.disabled = yes.disabled = true;
+    try { await api("decide", { id: e.id, approve }); if (approve) nod(); $("text").dataset.focus = "1"; } catch (x) { notice(x.message); shown = ""; }
+    refresh();
+  };
+  no.onclick = answer(false); yes.onclick = answer(true);
+  const s = el("section", kind, el("div", "body", body), el("div", "do col", warn, no, yes)); s.id = "nod"; s.setAttribute("aria-labelledby", "nod-title");
+  return s;
+}
+function nod() { const b = document.body; b.classList.remove("nodding"); void b.offsetWidth; b.classList.add("nodding"); }
+
+// ── 한 일 한 줄 ──
+function step(e, result, asked, user) {
+  const waiting = asked && !asked.decision, said = asked && asked.decision;
+  const cls = said === "거절" || (result && !result.ok) ? "stop" : said ? "asked" : result ? "done" : waiting ? "asked" : "now";
+  const state = waiting ? "승인을 기다립니다" : said === "거절" ? `${user} 거절, 실행하지 않음` : !result ? "진행 중" : result.ok ? "완료" : "실패";
+  const d = el("details", "step " + cls, el("summary", "", el("span", "dot"), el("span", "what", e.title), el("span", "args", brief(e.args)),
+    said === "승인" ? el("mark", "", `${user} 승인`) : "", el("span", "state", state)));
+  const raw = el("div", "raw", el("h4", "", `${e.server} ${e.name}에 보낸 값`), el("pre", "", JSON.stringify(e.args, null, 2)));
+  if (result) { const j = parse(result.text); raw.append(el("h4", "", "받은 결과"), el("pre", "", j ? JSON.stringify(j, null, 2) : result.text)); }
+  d.append(raw); return d;
+}
+function start(s) {
+  const box = el("div", "start", el("h2", "", "말로 요청하면 회사 시스템에서 찾아 드립니다"),
+    el("p", "", el("mark", "", "노란 표시"), "가 있는 일은 실행하기 전에 승인을 받습니다."));
+  for (const v of s.servers) if (v.tools.length) box.append(el("section", "", el("h3", "", v.name), el("ul", "", ...v.tools.map(t => el("li", "", t.ask ? el("mark", "", t.title) : t.title)))));
+  return box;
+}
+
+// ── 그리기 ──
+let drawn = "", shown = "", message = "", count = 0, titles = {}, labels = {}, opened = new Set();
+function notice(text) { message = text; drawn = ""; }
+function draw(s) {
+  const key = JSON.stringify([s, message]); if (key === drawn) return; drawn = key;
+  const wait = s.events.find(e => e.type === "approval" && !e.decision);
+  document.title = wait ? "승인 필요 - Nodpact" : "Nodpact"; document.body.classList.toggle("waiting", !!wait);
+  titles = Object.fromEntries(s.servers.flatMap(v => v.tools.map(t => [v.name + t.name, t.title])));
+  labels = Object.assign({}, ...s.servers.flatMap(v => v.tools.map(t => t.labels)));   // 결과에 나온 이름도 도구 설명에 있으면 우리말로 보인다
+  $("where").replaceChildren(...s.servers.map(v => {
+    const on = v.state === "연결됨", x = el("span", v.error ? "bad" : on ? "on" : "", el("span", "dot"), v.error ? `${v.name}: ${v.error}` : on ? v.name : `${v.name} ${v.state}`);
+    if (v.missing.length) x.append(` (서버에 없는 도구: ${v.missing.join(", ")})`);
+    if (!on) { const b = el("button", "", v.login ? "로그인" : "다시 연결"); b.disabled = v.state === "연결 중" || s.busy || !!wait;
+      b.onclick = async () => { message = ""; b.disabled = true; b.textContent = v.login ? "로그인 창을 확인하세요" : "연결하는 중"; try { await api("connect", { name: v.name }); } catch (e) { notice(e.message); } refresh(); }; x.append(b); }
+    return x;
+  }), el("span", "who", `${s.user}, ${s.model}`));
+  const results = Object.fromEntries(s.events.filter(e => e.type === "result").map(e => [e.id, e]));
+  const parts = s.events.map((e, i) => {
+    if (e.type === "user") return el("h2", "ask", e.text);
+    if (e.type === "text") return prose(e.text);
+    if (e.type === "error") return el("p", "error", e.text);
+    if (e.type !== "tool") return "";
+    const d = step(e, results[e.id], s.events.find(a => a.type === "approval" && a.call === e.id), s.user);
+    d.open = opened.has(i); d.ontoggle = () => d.open ? opened.add(i) : opened.delete(i); return d;
+  });
+  if (s.busy) parts.push(el("p", "working", el("span", "dot"), "처리하고 있습니다"));
+  $("talk").replaceChildren(...(parts.length ? parts : [start(s)]));
+  $("notice").textContent = message; $("notice").hidden = !message;
+  $("form").hidden = !!wait; $("send").disabled = s.busy; $("new").disabled = s.busy;
+  if ((wait ? wait.id : "") !== shown) {
+    shown = wait ? wait.id : ""; $("slot").replaceChildren(...(wait ? [panel(wait)] : []));
+    if (wait) $("nod-title").focus();   // 단추에 바로 초점을 주면 Enter를 치던 손이 승인을 누른다
+  }
+  if (!wait && !s.busy && $("text").dataset.focus) { delete $("text").dataset.focus; $("text").focus(); }
+  if (s.events.length !== count || wait) { count = s.events.length; $("scroll").scrollTop = count ? $("scroll").scrollHeight : 0; }
+}
+let timer = 0;
+async function refresh() {
+  clearTimeout(timer); let next = 3000;
+  try { const s = await api("state"); draw(s); if (s.busy) next = 400; }
+  catch { $("notice").textContent = "Nodpact가 꺼져 있습니다. 다시 실행한 뒤 새로 고치세요."; $("notice").hidden = false; drawn = ""; }
+  timer = setTimeout(refresh, next);
+}
+const grow = () => { const t = $("text"); t.style.height = "47px"; t.style.height = Math.min(t.scrollHeight, 200) + "px"; };
+$("text").oninput = grow;
+$("form").onsubmit = async ev => { ev.preventDefault(); const text = $("text").value.trim(); if (!text || $("send").disabled) return; message = ""; $("send").disabled = true; tab(true);
+  try { await api("ask", { text }); $("text").value = ""; grow(); } catch (e) { notice(e.message); } refresh(); };
+$("text").onkeydown = e => { if (e.key === "Enter" && !e.shiftKey && !e.isComposing) { e.preventDefault(); $("form").requestSubmit(); } };   // 한글을 조합하는 중의 Enter는 넘긴다
+$("new").onclick = async () => { message = ""; opened.clear(); try { await api("new", {}); } catch (e) { notice(e.message); } tab(true); refresh(); };
+
+async function tab(talk) {
+  $("talk").hidden = !talk; $("records").hidden = talk; $("tab-talk").setAttribute("aria-pressed", talk); $("tab-records").setAttribute("aria-pressed", !talk);
+  if (talk) return;
+  const list = (await api("records")).reverse(), out = []; let day = "";
+  for (const r of list) {
+    const [d, t] = r.at.split("T");
+    if (d !== day) { day = d; out.push(el("h2", "", new Date(d + "T00:00").toLocaleDateString("ko-KR", { year: "numeric", month: "long", day: "numeric", weekday: "long" }))); }
+    const what = r.event === "승인" ? el("mark", "", "승인") : r.event === "거절" || r.result === "실패" ? el("span", "error", r.event === "거절" ? "거절" : "실행 실패") : "실행";
+    const vals = el("button", "vals", brief(r.args)); vals.setAttribute("aria-expanded", "false");
+    vals.onclick = () => vals.setAttribute("aria-expanded", vals.getAttribute("aria-expanded") === "false");
+    out.push(el("div", "row", el("time", "", t.slice(0, 8)), el("span", "", r.user), el("span", "", what), el("span", "tool", titles[r.server + r.tool] || r.tool), vals));
+  }
+  $("records").replaceChildren(...(out.length ? out : [el("p", "", "아직 기록이 없습니다. 도구를 실행하거나 승인하면 여기에 남습니다.")])); $("scroll").scrollTop = 0;
+}
+$("tab-talk").onclick = () => tab(true); $("tab-records").onclick = () => tab(false);
+refresh();
+</script>
+</body>
+</html>

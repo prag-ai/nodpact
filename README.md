@@ -34,7 +34,11 @@ Gemini나 Claude를 쓰려면 `uv sync --extra gemini`나 `uv sync --extra claud
 
 ## 회사 서버에 연결하기
 
-`nodpact.toml`에 서버를 적습니다.
+```bash
+uv tool install nodpact     # Gemini는 "nodpact[gemini]", Claude는 "nodpact[claude]"
+```
+
+빈 폴더에 [nodpact.example.toml](https://github.com/prag-ai/nodpact/blob/main/nodpact.example.toml)을 `nodpact.toml`로, [.env.example](https://github.com/prag-ai/nodpact/blob/main/.env.example)을 `.env`로 저장해 고친 뒤, 그 폴더에서 `nodpact`를 실행합니다. `nodpact.toml`에는 서버를 적습니다.
 
 | 항목 | 뜻 |
 |---|---|

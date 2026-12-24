@@ -16,6 +16,10 @@ dependencies = [
   "python-dotenv>=1.0",
 ]
 
+[project.urls]
+Homepage = "https://github.com/prag-ai/nodpact"
+Issues = "https://github.com/prag-ai/nodpact/issues"
+
 [project.optional-dependencies]
 gemini = ["langchain-google-genai"]
 claude = ["langchain-anthropic"]

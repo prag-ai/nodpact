@@ -4,6 +4,8 @@
 
 회사의 MCP 서버에 연결해 쓰는 작은 업무 에이전트입니다. 직원이 말로 요청하면 회사 시스템에서 찾아 주고, 데이터를 바꾸거나 밖으로 내보내는 일은 직원이 승인해야 실행합니다.
 
+![승인 화면. 마우스 2개를 신청하기 전에 보낼 값과 금액을 보여 주고 승인을 기다린다](https://raw.githubusercontent.com/prag-ai/nodpact/main/docs/images/approval.png)
+
 - **승인:** 승인 창에 모델이 쓴 설명이 아니라 서버로 보낼 실제 값과, 그 값이 나온 서버의 결과를 보여 줍니다.
 - **기록:** 누가 무엇을 승인하거나 거절했는지 파일에 남습니다.
 - **셸과 파일 접근이 없습니다.** 설정에 적은 MCP 서버의 도구만 씁니다.
@@ -14,6 +16,7 @@
 Python 3.11 이상과 [uv](https://docs.astral.sh/uv/)가 필요합니다. 저장소에 들어 있는 비품 신청 서버로 승인까지 해 볼 수 있습니다.
 
 ```bash
+git clone https://github.com/prag-ai/nodpact && cd nodpact
 uv sync
 cp .env.example .env                       # 모델 이름과 API 키를 적습니다
 cp nodpact.example.toml nodpact.toml
@@ -86,6 +89,10 @@ asyncio.run(main())
 ```
 
 화면을 직접 실행하면서 승인 규칙을 바꾸려면 `run(settings, rule=...)`을 씁니다. 규칙은 읽기 전용 도구에만 적용됩니다.
+
+## English
+
+Nodpact is a small desktop-style work agent for MCP servers. Employees ask in plain language; it looks things up through your company's MCP servers, and anything that changes data or leaves the company waits for the person's approval. The approval screen shows the exact values about to be sent, not the model's summary of them. Works with OpenAI-compatible servers (including self-hosted vLLM), OpenAI, Gemini, and Claude. The interface is in Korean.
 
 ## 라이선스
 

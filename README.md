@@ -92,7 +92,7 @@ asyncio.run(main())
 
 ## English
 
-Nodpact is a small desktop-style work agent for MCP servers. Employees ask in plain language; it looks things up through your company's MCP servers, and anything that changes data or leaves the company waits for the person's approval. The approval screen shows the exact values about to be sent, not the model's summary of them. Works with OpenAI-compatible servers (including self-hosted vLLM), OpenAI, Gemini, and Claude. The interface is in Korean.
+Nodpact is a small work agent for MCP servers that runs on your own PC, with a browser UI. Employees ask in plain language; it looks things up through your company's MCP servers, and anything that changes data or leaves the company waits for the person's approval. The approval screen shows the exact values about to be sent, not the model's summary of them. Works with OpenAI-compatible servers (including self-hosted vLLM), OpenAI, Gemini, and Claude. The interface is in Korean.
 
 ## 라이선스
 
